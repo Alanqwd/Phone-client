@@ -1,0 +1,52 @@
+﻿<Window x:Class="Client.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Client"
+        mc:Ignorable="d"
+        Title="MainWindow" Height="450" Width="800">
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Список телефонов -->
+        <ListBox x:Name="PhoneListBox" Grid.Row="0" Margin="0,0,0,10"
+                 SelectionChanged="PhoneListBox_SelectionChanged">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Title}" FontWeight="Bold" Margin="0,0,10,0"/>
+                        <TextBlock Text="{Binding CompanyEntity.Title}" Foreground="Gray" Margin="0,0,10,0"/>
+                        <TextBlock Text="{Binding Price, StringFormat={}{0:C2}}"/>
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+
+        <StackPanel Grid.Row="1" Margin="0,0,0,10">
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
+                <TextBlock Text="Модель:" Width="80" VerticalAlignment="Center"/>
+                <TextBox x:Name="TxtModel" Width="200"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
+                <TextBlock Text="Производитель:" Width="80" VerticalAlignment="Center"/>
+                <ComboBox x:Name="CompanyComboBox" Width="200"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Цена:" Width="80" VerticalAlignment="Center"/>
+                <TextBox x:Name="TxtPrice" Width="200"/>
+            </StackPanel>
+        </StackPanel>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="BtnSave" Content="Сохранить" Width="100" Margin="0,0,5,0" Click="BtnSave_Click"/>
+            <Button x:Name="BtnCancel" Content="Отмена" Width="100" Margin="0,0,5,0" Click="BtnCancel_Click"/>
+            <Button x:Name="BtnDelete" Content="Удалить" Width="100" Visibility="Collapsed" Click="BtnDelete_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>
