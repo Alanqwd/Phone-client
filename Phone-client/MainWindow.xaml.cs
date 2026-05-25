@@ -1,27 +1,45 @@
-﻿using System;
+﻿using Phone_client;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace Client
 {
     public partial class MainWindow : Window
     {
-        private ObservableCollection<Phone> _phones;
-        private ObservableCollection<Company> _companies;
-        private Phone _selectedPhone;
+        public ObservableCollection<Phone> Phones { get; set; }
+        public ObservableCollection<Company> Companies { get; set; }
 
         public MainWindow()
         {
             InitializeComponent();
+            this.DataContext = this;
+
             Loaded += MainWindow_Loaded;
         }
 
         private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
         {
+            try
+            {
+                var phones = await ServerControl.GetPhones();
+                Phones = new ObservableCollection<Phone>(phones);
+                mainDataGridView.ItemsSource = Phones;
+                Console.WriteLine($"Загружено {phones.Count} телефонов");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"Ошибка: {ex.Message}\n\n{ex.InnerException?.Message}",
+                    "Подключение",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
             await LoadDataAsync();
         }
 
@@ -29,168 +47,64 @@ namespace Client
         {
             try
             {
-                var phonesList = await ServerControl.GetPhones();
-                _phones = new ObservableCollection<Phone>(phonesList);
-                PhoneListBox.ItemsSource = _phones;
 
-                var companiesList = await ServerControl.GetCompanies();
-                _companies = new ObservableCollection<Company>(companiesList);
-                CompanyComboBox.ItemsSource = _companies;
-                CompanyComboBox.DisplayMemberPath = "Title";
-                CompanyComboBox.SelectedValuePath = "Id";
+                Phones = new ObservableCollection<Phone>();
+                Companies = new ObservableCollection<Company>();
+
+
+                Companies.Add(new Company { Id = 1, Title = "Apple", CEO = "Tim Cook", Capital = 1000 });
+                Companies.Add(new Company { Id = 2, Title = "Samsung", CEO = "Kim", Capital = 2000 });
+
+                Phones.Add(new Phone { Id = 1, Title = "iPhone 13", Price = 799, CompanyId = 1, CompanyEntity = Companies[0] });
+                Phones.Add(new Phone { Id = 2, Title = "Galaxy S22", Price = 899, CompanyId = 2, CompanyEntity = Companies[1] });
+         
+
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Ошибка загрузки данных: {ex.Message}");
+                MessageBox.Show($"Ошибка загрузки данных: {ex.Message}", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
-        // === Выбор телефона из списка ===
-        private void PhoneListBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        private void EditButton_Click(object sender, RoutedEventArgs e)
         {
-            if (PhoneListBox.SelectedItem is Phone phone)
+          
+            if (sender is Button button && button.DataContext is Phone selectedPhone)
             {
-                _selectedPhone = phone;
+              
+               
+                 var window1 = new Window1(); 
+                 window1.ShowDialog();
 
-                TxtModel.Text = phone.Title;
-                TxtPrice.Text = phone.Price.ToString("F2");
-                CompanyComboBox.SelectedValue = phone.CompanyId;
-
-                BtnDelete.Visibility = Visibility.Visible;
-            }
-        }
-
-        // === Кнопка "Отмена" ===
-        private void BtnCancel_Click(object sender, RoutedEventArgs e)
-        {
-            ClearFields();
-        }
-
-        private void ClearFields()
-        {
-            TxtModel.Text = string.Empty;
-            TxtPrice.Text = string.Empty;
-            CompanyComboBox.SelectedIndex = -1;
-            _selectedPhone = null;
-            BtnDelete.Visibility = Visibility.Collapsed;
-            PhoneListBox.SelectedItem = null;
-        }
-
-        // === Кнопка "Сохранить" ===
-        private async void BtnSave_Click(object sender, RoutedEventArgs e)
-        {
-            if (string.IsNullOrWhiteSpace(TxtModel.Text) ||
-                string.IsNullOrWhiteSpace(TxtPrice.Text) ||
-                CompanyComboBox.SelectedValue == null)
-            {
-                MessageBox.Show("Заполните все поля", "Внимание", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-
-            if (!decimal.TryParse(TxtPrice.Text, out decimal price))
-            {
-                MessageBox.Show("Неверный формат цены", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
-                return;
-            }
-
-            int companyId = Convert.ToInt32(CompanyComboBox.SelectedValue);
-            string title = TxtModel.Text.Trim();
-
-            try
-            {
-                if (_selectedPhone != null)
+                if (window1.ShowDialog() == true)
                 {
-                    // === РЕДАКТИРОВАНИЕ ===
-                    _selectedPhone.Title = title;
-                    _selectedPhone.CompanyId = companyId;
-                    _selectedPhone.Price = price;
-
-                    bool success = await ServerControl.UpdatePhone(_selectedPhone);
-
-                    if (success)
-                    {
-                        // Обновляем элемент в коллекции для отображения изменений
-                        int index = _phones.IndexOf(_selectedPhone);
-                        if (index >= 0)
-                        {
-                            _phones[index] = new Phone
-                            {
-                                Id = _selectedPhone.Id,
-                                Title = _selectedPhone.Title,
-                                CompanyId = _selectedPhone.CompanyId,
-                                Price = _selectedPhone.Price,
-                                CompanyEntity = _selectedPhone.CompanyEntity
-                            };
-                        }
-                        MessageBox.Show("Телефон обновлен", "Успех", MessageBoxButton.OK, MessageBoxImage.Information);
-                    }
-                    else
-                    {
-                        MessageBox.Show("Ошибка при обновлении", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
-                    }
-                }
-                else
-                {
-                    // === ДОБАВЛЕНИЕ ===
-                    var newPhone = new Phone
-                    {
-                        Title = title,
-                        CompanyId = companyId,
-                        Price = price
-                    };
-
-                    bool success = await ServerControl.AddPhone(newPhone);
-
-                    if (success)
-                    {
-                        // Перезагружаем список, чтобы получить новый ID от сервера
-                        await LoadDataAsync();
-                        ClearFields();
-                        MessageBox.Show("Телефон добавлен", "Успех", MessageBoxButton.OK, MessageBoxImage.Information);
-                    }
-                    else
-                    {
-                        MessageBox.Show("Ошибка при добавлении", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
-                    }
+        
                 }
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Ошибка: {ex.Message}", "Исключение", MessageBoxButton.OK, MessageBoxImage.Error);
-            }
         }
 
-        // === Кнопка "Удалить" ===
-        private async void BtnDelete_Click(object sender, RoutedEventArgs e)
+        private async void DeleteButton_Click(object sender, RoutedEventArgs e)
         {
-            if (_selectedPhone == null) return;
-
-            var result = MessageBox.Show(
-                $"Вы действительно хотите удалить телефон \"{_selectedPhone.Title}\"?",
-                "Подтверждение удаления",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Question);
-
-            if (result == MessageBoxResult.Yes)
+            if (sender is Button button && button.DataContext is Phone phoneToDelete)
             {
-                try
-                {
-                    bool success = await ServerControl.DeletePhone(_selectedPhone);
+                var result = MessageBox.Show($"Вы уверены, что хотите удалить '{phoneToDelete.Title}'?",
+                                             "Подтверждение",
+                                             MessageBoxButton.YesNo,
+                                             MessageBoxImage.Question);
 
-                    if (success)
-                    {
-                        _phones.Remove(_selectedPhone);
-                        ClearFields();
-                        MessageBox.Show("Телефон удален", "Успех", MessageBoxButton.OK, MessageBoxImage.Information);
-                    }
-                    else
-                    {
-                        MessageBox.Show("Ошибка при удалении", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
-                    }
-                }
-                catch (Exception ex)
+                if (result == MessageBoxResult.Yes)
                 {
-                    MessageBox.Show($"Ошибка: {ex.Message}", "Исключение", MessageBoxButton.OK, MessageBoxImage.Error);
+                    try
+                    {
+                
+                        Phones.Remove(phoneToDelete);
+
+                        MessageBox.Show("Запись удалена.");
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show($"Ошибка при удалении: {ex.Message}");
+                    }
                 }
             }
         }

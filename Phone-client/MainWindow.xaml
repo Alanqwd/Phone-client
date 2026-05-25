@@ -5,48 +5,61 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Client"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
+        Title="Телефончики" Height="450" Width="800">
     <Grid Margin="10">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
 
-        <!-- Список телефонов -->
-        <ListBox x:Name="PhoneListBox" Grid.Row="0" Margin="0,0,0,10"
-                 SelectionChanged="PhoneListBox_SelectionChanged">
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{Binding Title}" FontWeight="Bold" Margin="0,0,10,0"/>
-                        <TextBlock Text="{Binding CompanyEntity.Title}" Foreground="Gray" Margin="0,0,10,0"/>
-                        <TextBlock Text="{Binding Price, StringFormat={}{0:C2}}"/>
-                    </StackPanel>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
+        <DataGrid AutoGenerateColumns="False" 
+                  Name="mainDataGridView" 
+                  FontSize="14"
+                  ItemsSource="{Binding Phones}"
+                  CanUserAddRows="False"
+                  IsReadOnly="True">
 
 
-        <StackPanel Grid.Row="1" Margin="0,0,0,10">
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
-                <TextBlock Text="Модель:" Width="80" VerticalAlignment="Center"/>
-                <TextBox x:Name="TxtModel" Width="200"/>
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
-                <TextBlock Text="Производитель:" Width="80" VerticalAlignment="Center"/>
-                <ComboBox x:Name="CompanyComboBox" Width="200"/>
-            </StackPanel>
-            <StackPanel Orientation="Horizontal">
-                <TextBlock Text="Цена:" Width="80" VerticalAlignment="Center"/>
-                <TextBox x:Name="TxtPrice" Width="200"/>
-            </StackPanel>
-        </StackPanel>
+            <DataGrid.Columns>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button x:Name="BtnSave" Content="Сохранить" Width="100" Margin="0,0,5,0" Click="BtnSave_Click"/>
-            <Button x:Name="BtnCancel" Content="Отмена" Width="100" Margin="0,0,5,0" Click="BtnCancel_Click"/>
-            <Button x:Name="BtnDelete" Content="Удалить" Width="100" Visibility="Collapsed" Click="BtnDelete_Click"/>
-        </StackPanel>
+                <DataGridTemplateColumn Header="Действия" Width="Auto">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                         
+                                <Button Height="25" Width="25" 
+                                        Background="Transparent" 
+                                        BorderThickness="0"
+                                        ToolTip="Редактировать"
+                                        Click="EditButton_Click">
+                             
+                                    <Image Height="20" Source="/Images/edit-button.png" />
+                                </Button>
+
+                       
+                                <Button Height="25" Width="25" 
+                                        Background="Transparent" 
+                                        BorderThickness="0"
+                                        ToolTip="Удалить"
+                                        Click="DeleteButton_Click">
+                                    <Image Height="20" Source="/Images/remove.png" />
+                                </Button>
+                            </StackPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+
+               
+                <DataGridTextColumn Header="Название" 
+                                    Binding="{Binding Path=Title}" 
+                                    Width="*"/>
+
+        
+                <DataGridTextColumn Header="Компания" 
+                                    Binding="{Binding Path=CompanyEntity.Title}" 
+                                    Width="*"/>
+
+       
+                <DataGridTextColumn Header="Цена" 
+                                    Binding="{Binding Path=Price, StringFormat={}{0:C}}" 
+                                    Width="Auto"/>
+            </DataGrid.Columns>
+        </DataGrid>
     </Grid>
 </Window>

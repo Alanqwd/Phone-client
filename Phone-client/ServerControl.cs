@@ -57,7 +57,9 @@ namespace Client
             {
                 try
                 {
+                    Console.WriteLine($"🔄 Подключение к {ServerUrl}...");
                     await client.ConnectAsync(new Uri(ServerUrl), CancellationToken.None);
+                    Console.WriteLine("✅ Подключено!");
 
                     string jsonRequest = JsonConvert.SerializeObject(request);
                     byte[] requestBytes = Encoding.UTF8.GetBytes(jsonRequest);
@@ -83,13 +85,21 @@ namespace Client
 
                     await client.CloseAsync(WebSocketCloseStatus.NormalClosure, "Закрытие", CancellationToken.None);
 
-                    return Encoding.UTF8.GetString(responseBuffer.ToArray());
+                    string response = Encoding.UTF8.GetString(responseBuffer.ToArray());
+                    Console.WriteLine($"📥 Ответ: {response}");
+                    return response;
                 }
                 catch (Exception ex)
                 {
-                    throw new Exception($"Ошибка при отправке запроса: {ex.Message}", ex);
+                    Console.WriteLine($"❌ Ошибка подключения: {ex.Message}");
+                    Console.WriteLine($"🔍 Тип: {ex.GetType().Name}");
+                    if (ex.InnerException != null)
+                        Console.WriteLine($"🔗 Inner: {ex.InnerException.Message}");
+
+                    throw new Exception($"Не удалось связаться с сервером: {ex.Message}", ex);
                 }
             }
         }
+
     }
 }
